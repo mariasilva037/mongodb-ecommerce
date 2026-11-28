@@ -1,0 +1,67 @@
+# =====================================================================
+# Partes 2 e 3 - Operações do carrinho de compras no Redis
+#
+# Como executar: abra o redis-cli e rode os comandos um a um
+# (ou: redis-cli < cache/02_operacoes.redis).
+# Linhas iniciadas por # são comentários; se alguma versão do redis-cli
+# mostrar "unknown command" para elas, pode ignorar.
+# =====================================================================
+
+# Começa limpo
+DEL cart:user:1001
+DEL cart:user:1002
+
+# ---------------------------------------------------------------------
+# PARTE 2 - Adicionar item ao carrinho (HSET)
+# ---------------------------------------------------------------------
+# Usuário 1001 adiciona 1 unidade do produto 99
+HSET cart:user:1001 product:99 1
+
+# Adiciona mais itens de uma vez: 2 unidades do produto 45 e 1 do 12
+HSET cart:user:1001 product:45 2 product:12 1
+
+# ---------------------------------------------------------------------
+# Definir TTL de 24h (86400 s) para simular o abandono do carrinho
+# ---------------------------------------------------------------------
+EXPIRE cart:user:1001 86400
+
+# Quanto tempo falta para expirar? (retorna segundos; -2 = chave não existe)
+TTL cart:user:1001
+
+# ---------------------------------------------------------------------
+# Ler o carrinho completo (HGETALL) e algumas variações úteis
+# ---------------------------------------------------------------------
+HGETALL cart:user:1001
+HLEN cart:user:1001
+
+# Aumenta em 1 a quantidade do produto 99 sem reescrever o carrinho
+HINCRBY cart:user:1001 product:99 1
+
+# Remove um item do carrinho
+HDEL cart:user:1001 product:12
+
+HGETALL cart:user:1001
+
+# Ao alterar o carrinho, o TTL é renovado
+EXPIRE cart:user:1001 86400
+
+# ---------------------------------------------------------------------
+# Simulação de abandono: carrinho com TTL curto (10 segundos)
+# ---------------------------------------------------------------------
+HSET cart:user:1002 product:7 3
+EXPIRE cart:user:1002 10
+TTL cart:user:1002
+# Espere mais de 10 segundos e rode de novo:
+#   HGETALL cart:user:1002   -> lista vazia (o Redis apagou a chave)
+#   TTL cart:user:1002       -> -2
+
+# ---------------------------------------------------------------------
+# PARTE 3 (Bônus) - Invalidação do cache no CHECKOUT
+# Depois que o pedido é gravado no banco principal, o carrinho em
+# cache não serve mais e deve ser removido.
+# ---------------------------------------------------------------------
+DEL cart:user:1001
+
+# Confirma: EXISTS retorna 0 e HGETALL retorna vazio
+EXISTS cart:user:1001
+HGETALL cart:user:1001
