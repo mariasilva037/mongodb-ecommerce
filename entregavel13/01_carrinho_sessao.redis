@@ -1,0 +1,48 @@
+# =====================================================================
+# Contexto VENDAS (Redis) - Parte 2
+# Foco: performance (memória) e TTL.
+#
+# Como executar: abra o Workbench do Redis Insight (ou o redis-cli) e rode
+# os comandos um a um. Linhas com # são comentários.
+# =====================================================================
+
+# Começa limpo
+DEL cart:user:1001
+DEL sessao:abc123
+
+# ---------------------------------------------------------------------
+# SESSÃO do usuário (String com TTL de 30 minutos = 1800 s)
+# ---------------------------------------------------------------------
+SET sessao:abc123 "{\"usuario_id\":1001,\"nome\":\"Ana Souza\"}" EX 1800
+GET sessao:abc123
+TTL sessao:abc123
+
+# ---------------------------------------------------------------------
+# CARRINHO (Hash: campo = produto, valor = quantidade)
+# Os ids dos produtos são os SKUs do contexto de Estoque.
+# ---------------------------------------------------------------------
+# Armazenar: adicionar itens ao carrinho
+HSET cart:user:1001 product:CEL-001 1
+HSET cart:user:1001 product:CAP-005 2
+
+# TTL de 24 horas (86400 s): carrinho abandonado expira sozinho
+EXPIRE cart:user:1001 86400
+TTL cart:user:1001
+
+# Recuperar: ler o carrinho completo
+HGETALL cart:user:1001
+
+# Alterar a quantidade de um item sem reescrever o carrinho
+HINCRBY cart:user:1001 product:CAP-005 1
+
+# ---------------------------------------------------------------------
+# CHECKOUT: finaliza a venda
+# 1) publica o evento PedidoFinalizado em um Stream (fila de eventos);
+#    Estoque e Financeiro consomem esse evento de forma assíncrona.
+# 2) apaga o carrinho do cache.
+# ---------------------------------------------------------------------
+XADD eventos:pedido_finalizado * pedido_id PED-1001 usuario_id 1001 sku CEL-001 quantidade 1 valor_total 350.00
+XRANGE eventos:pedido_finalizado - +
+
+DEL cart:user:1001
+EXISTS cart:user:1001
