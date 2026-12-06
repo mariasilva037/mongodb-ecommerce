@@ -1,5 +1,3 @@
-// Cole este código em https://dbdiagram.io/d para gerar o Modelo Lógico
-// Depois: Export > PNG (ou PDF) e salve em docs/modelo-logico.png
 
 Table cliente {
   id_cliente int [pk, increment]
