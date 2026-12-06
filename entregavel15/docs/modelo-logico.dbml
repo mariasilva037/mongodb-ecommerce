@@ -1,3 +1,4 @@
+// Modelo lógico do e-commerce (dbdiagram.io)
 
 Table cliente {
   id_cliente int [pk, increment]
