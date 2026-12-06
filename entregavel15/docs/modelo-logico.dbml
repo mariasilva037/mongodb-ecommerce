@@ -1,0 +1,73 @@
+// Cole este código em https://dbdiagram.io/d para gerar o Modelo Lógico
+// Depois: Export > PNG (ou PDF) e salve em docs/modelo-logico.png
+
+Table cliente {
+  id_cliente int [pk, increment]
+  nome varchar(100) [not null]
+  email varchar(150) [not null, unique]
+  cpf char(11) [not null, unique]
+  telefone varchar(20)
+  data_cadastro date [not null]
+}
+
+Table endereco {
+  id_endereco int [pk, increment]
+  id_cliente int [not null]
+  logradouro varchar(150) [not null]
+  numero varchar(10) [not null]
+  complemento varchar(50)
+  bairro varchar(80) [not null]
+  cidade varchar(80) [not null]
+  uf char(2) [not null]
+  cep char(8) [not null]
+}
+
+Table categoria {
+  id_categoria int [pk, increment]
+  nome varchar(80) [not null, unique]
+  descricao varchar(255)
+}
+
+Table produto {
+  id_produto int [pk, increment]
+  id_categoria int [not null]
+  nome varchar(120) [not null]
+  descricao varchar(255)
+  preco numeric(10,2) [not null]
+  estoque int [not null]
+}
+
+Table pedido {
+  id_pedido int [pk, increment]
+  id_cliente int [not null]
+  id_endereco int [not null]
+  data_pedido timestamp [not null]
+  status varchar(20) [not null]
+}
+
+Table item_pedido {
+  id_pedido int [not null]
+  id_produto int [not null]
+  quantidade int [not null]
+  preco_unitario numeric(10,2) [not null]
+
+  indexes {
+    (id_pedido, id_produto) [pk]
+  }
+}
+
+Table pagamento {
+  id_pagamento int [pk, increment]
+  id_pedido int [not null, unique]
+  metodo varchar(20) [not null]
+  status varchar(20) [not null]
+  data_pagamento timestamp
+}
+
+Ref: endereco.id_cliente > cliente.id_cliente
+Ref: produto.id_categoria > categoria.id_categoria
+Ref: pedido.id_cliente > cliente.id_cliente
+Ref: pedido.id_endereco > endereco.id_endereco
+Ref: item_pedido.id_pedido > pedido.id_pedido
+Ref: item_pedido.id_produto > produto.id_produto
+Ref: pagamento.id_pedido - pedido.id_pedido
